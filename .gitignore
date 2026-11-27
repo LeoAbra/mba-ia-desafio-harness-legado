@@ -1,3 +1,7 @@
 node_modules
 .env
+.env.*
+!.env.example
 dist
+# estado local de cada cópia (portas, pids, logs, anexos) criado por scripts/up.sh
+.harness/

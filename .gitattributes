@@ -1,0 +1,5 @@
+# Tudo que é texto vai com LF, inclusive em checkout no Windows (core.autocrlf=true).
+# Scripts bash e hooks com CRLF quebram no Linux/macOS ("bad interpreter: /usr/bin/env bash^M").
+* text=auto eol=lf
+*.sh text eol=lf
+.githooks/* text eol=lf
