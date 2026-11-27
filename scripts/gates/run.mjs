@@ -54,7 +54,8 @@ function etapa(titulo, fn) {
   try {
     fn()
   } catch (err) {
-    add(titulo.split(' ')[0], '.', `erro interno do gate: ${err.message}`)
+    const primeiraLinha = String(err?.message ?? err).split(/\r?\n/)[0]
+    add(titulo.split(' ')[0], '.', `erro interno do gate: ${primeiraLinha} (rode ./scripts/up.sh para instalar as ferramentas)`)
   }
   const n = violacoes.length - antes
   console.log(`${n === 0 ? 'ok' : `${n} violação(ões)`} (${((Date.now() - t0) / 1000).toFixed(1)}s)`)
@@ -196,6 +197,23 @@ function g10(projeto) {
 }
 const dentroDe = (arq, pasta) => arq === pasta || arq.startsWith(pasta + '/')
 
+// ---------- G14: scripts e hooks executáveis no Git ----------
+// Commitado do Windows (core.filemode=false), um script novo entra como 100644 e
+// `./scripts/up.sh` vira "Permission denied" no Linux/macOS do avaliador.
+function g14() {
+  const r = spawnSync('git', ['ls-files', '-s', '--', 'scripts', '.githooks'], { cwd: ROOT, encoding: 'utf8' })
+  if (r.status !== 0) return // fora de um repositório git: nada a conferir
+  for (const linha of r.stdout.split('\n')) {
+    const m = linha.match(/^(\d{6}) \S+ \d\t(.+)$/)
+    if (!m) continue
+    const [, modo, arquivo] = m
+    const deveSerExecutavel = arquivo.startsWith('.githooks/') || arquivo.endsWith('.sh')
+    if (deveSerExecutavel && modo !== '100755') {
+      add('G14', arquivo, `sem bit de execução no Git (modo ${modo}); rode: git update-index --chmod=+x ${arquivo}`)
+    }
+  }
+}
+
 // ---------- execução ----------
 console.log(`Gates do Balcão${SOMENTE ? ` (só ${[...SOMENTE].join(', ')})` : ''} — raiz ${ROOT}`)
 if (quer('G1')) etapa('G1 tipos (tsc) em api/ e web/', () => { g1('api'); g1('web') })
@@ -209,6 +227,7 @@ if (idsScan.length) {
 }
 if (quer('G9')) etapa('G9 imports circulares (dependency-cruiser)', () => { g9('api'); g9('web') })
 if (quer('G10')) etapa('G10 código morto (knip) em api/ e web/', () => { g10('api'); g10('web') })
+if (quer('G14')) etapa('G14 scripts e hooks executáveis no Git', g14)
 
 const ordem = (id) => Number(id.slice(1))
 const vistas = new Set()

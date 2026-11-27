@@ -9,7 +9,8 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const ts = require('typescript')
+// Carregado só quando o scan roda: sem node_modules, o comando de gates lista a falha em vez de quebrar.
+let ts
 
 const EXTENSOES = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
 const PASTAS = ['api/src', 'api/prisma', 'api/test', 'web/src']
@@ -212,6 +213,7 @@ function novosPrismaClient(sf) {
 }
 
 export function scan(root, idsPedidos) {
+  ts ??= require('typescript')
   const quer = (id) => !idsPedidos || idsPedidos.has(id)
   const violacoes = []
   const v = (id, arquivo, linha, detalhe) => violacoes.push({ id, arquivo, detalhe: `${detalhe} (linha ${linha})` })
