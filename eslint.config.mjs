@@ -18,6 +18,8 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      // Nenhum comentário de supressão do TypeScript, nem com descrição (o padrão aceitaria @ts-expect-error descrito).
+      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true, 'ts-check': false }],
       // Só parâmetros com "_" escapam (ex.: o 4º argumento obrigatório do error handler do Express).
       '@typescript-eslint/no-unused-vars': ['error', { args: 'after-used', argsIgnorePattern: '^_', caughtErrors: 'all' }],
     },

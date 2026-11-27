@@ -98,7 +98,7 @@ function g2() {
   }
   for (const f of resultado) {
     for (const m of f.messages) {
-      add('G2', rel(f.filePath), `${m.ruleId ?? 'erro de parse'} linha ${m.line ?? '?'}: ${m.message}`)
+      add('G2', rel(f.filePath), `${m.ruleId ?? (m.fatal ? 'erro de parse' : 'comentário de supressão')} linha ${m.line ?? '?'}: ${m.message}`)
     }
   }
 }

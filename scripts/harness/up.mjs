@@ -107,12 +107,13 @@ const seed = executar(bin('api', 'tsx'), ['--env-file=.env', 'prisma/seed.ts'], 
 log(seed.trim().split('\n').pop())
 
 // 8. Processos: se tudo já está no ar com a mesma configuração, não mexe; senão reinicia os três.
+//    API e worker rodam com tsx watch: editar o código recarrega sozinho, sem precisar subir de novo.
 if (tudoNoAr && estado.portas.api === portaApi && estado.portas.web === portaWeb) {
   log('API, worker e front já estavam no ar; nada reiniciado')
 } else {
   for (const [nome, p] of Object.entries(PROCESSOS)) await pararProcesso(nome, p.marcador)
-  iniciarDesacoplado('api', bin('api', 'tsx'), ['--env-file=.env', 'src/main.ts'], { cwd: path.join(ROOT, 'api'), env: {} })
-  iniciarDesacoplado('worker', bin('api', 'tsx'), ['--env-file=.env', 'src/jobs/triage-worker.ts'], { cwd: path.join(ROOT, 'api'), env: {} })
+  iniciarDesacoplado('api', bin('api', 'tsx'), ['watch', '--env-file=.env', 'src/main.ts'], { cwd: path.join(ROOT, 'api'), env: {} })
+  iniciarDesacoplado('worker', bin('api', 'tsx'), ['watch', '--env-file=.env', 'src/jobs/triage-worker.ts'], { cwd: path.join(ROOT, 'api'), env: {} })
   iniciarDesacoplado('web', bin('web', 'vite'), ['--port', String(portaWeb), '--strictPort'], {
     cwd: path.join(ROOT, 'web'),
     env: { WEB_PORT: String(portaWeb) },
