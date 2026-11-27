@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# Hook de pre-commit do Balcão. Ativado por ./scripts/up.sh (git config core.hooksPath .githooks).
+# Roda os gates de TIPO (G1: tsc em api/ e web/) e de LINT (G2: eslint em api/ e web/).
+# Se algum falhar, o commit é bloqueado. Não use --no-verify: corrija o código.
+# Os demais gates (G3 a G13) rodam com ./scripts/gates.sh antes de abrir PR.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if [ ! -d node_modules ] || [ ! -d api/node_modules ] || [ ! -d web/node_modules ]; then
+  echo "[pre-commit] dependências ausentes: rode ./scripts/up.sh antes de commitar." >&2
+  exit 1
+fi
+node scripts/gates/run.mjs --only G1,G2 || {
+  echo "[pre-commit] commit bloqueado: os gates de tipo (G1) e lint (G2) falharam. Veja a lista acima." >&2
+  exit 1
+}
