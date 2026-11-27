@@ -1,0 +1,10 @@
+// G12: create na seed. Na segunda subida, "Unique constraint failed on the fields: (`email`)".
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
+
+export async function seedDemo() {
+  await prisma.user.create({
+    data: { name: 'Demo', email: 'demo@balcao.dev', passwordHash: 'x', role: 'customer' },
+  })
+}

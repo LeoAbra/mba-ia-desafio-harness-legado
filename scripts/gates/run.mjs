@@ -212,6 +212,14 @@ function g14() {
       add('G14', arquivo, `sem bit de execução no Git (modo ${modo}); rode: git update-index --chmod=+x ${arquivo}`)
     }
   }
+  // Arquivos novos, ainda fora do índice: confere a permissão no disco.
+  const novos = spawnSync('git', ['ls-files', '-o', '--exclude-standard', '--', 'scripts', '.githooks'], { cwd: ROOT, encoding: 'utf8' })
+  for (const arquivo of novos.stdout.split('\n').filter(Boolean)) {
+    const deveSerExecutavel = arquivo.startsWith('.githooks/') || arquivo.endsWith('.sh')
+    if (deveSerExecutavel && (fs.statSync(path.join(ROOT, arquivo)).mode & 0o100) === 0) {
+      add('G14', arquivo, `arquivo novo sem permissão de execução; rode: chmod +x ${arquivo}`)
+    }
+  }
 }
 
 // ---------- execução ----------

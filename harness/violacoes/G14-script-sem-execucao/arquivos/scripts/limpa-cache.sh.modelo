@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# G14: script novo criado sem chmod +x. "./scripts/limpa-cache.sh" daria "Permission denied".
+echo "limpando cache"

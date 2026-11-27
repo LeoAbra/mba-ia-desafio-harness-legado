@@ -1,0 +1,2 @@
+// G11: endereço fixo fora de web/src/config. Na segunda worktree, a API não está na 4000.
+export const RELATORIOS_URL = 'http://localhost:4000/api/stats'

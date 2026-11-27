@@ -1,0 +1,8 @@
+// G13: segundo PrismaClient, como o worker de triagem fazia, lendo a URL do banco por conta própria.
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
+
+export async function contaAnexos() {
+  return prisma.attachment.count()
+}
