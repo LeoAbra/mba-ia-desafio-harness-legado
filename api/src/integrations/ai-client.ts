@@ -1,7 +1,8 @@
 import OpenAI from 'openai'
+import { env } from '../config/env'
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, TicketCategory, TicketPriority } from '../domain/ticket'
 
-export type Classification = {
+type Classification = {
   category: TicketCategory
   priority: TicketPriority
 }
@@ -48,7 +49,7 @@ export function suggestReplyFake(input: { customerName: string; title: string })
 }
 
 function openaiClient() {
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  return new OpenAI({ apiKey: env.OPENAI_API_KEY })
 }
 
 async function classifyWithOpenAI(ticket: TicketInput): Promise<Classification> {
@@ -73,14 +74,16 @@ async function classifyWithOpenAI(ticket: TicketInput): Promise<Classification> 
 }
 
 export async function classifyTicket(ticket: TicketInput): Promise<Classification> {
-  if (process.env.AI_MODE === 'openai') {
+  if (env.AI_MODE === 'openai') {
     return classifyWithOpenAI(ticket)
   }
   return classifyFake(ticket)
 }
 
+// Usado pela rota de sugestão. O texto de prompt do modo openai é o único da API (antes havia um
+// segundo, duplicado dentro da rota); o texto do modo fake é o mesmo de sempre.
 export async function suggestReply(input: { customerName: string; title: string; description: string }) {
-  if (process.env.AI_MODE === 'openai') {
+  if (env.AI_MODE === 'openai') {
     const completion = await openaiClient().chat.completions.create({
       model: MODEL,
       messages: [

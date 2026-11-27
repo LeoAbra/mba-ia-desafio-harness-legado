@@ -1,5 +1,6 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
-import { Ticket, TicketStatus } from '../domain/ticket'
+import { Ticket, TicketDetails, TicketStatus } from '../domain/ticket'
 
 export type TicketFilter = {
   customerId?: string
@@ -11,12 +12,23 @@ export type TicketUpdate = Partial<Pick<Ticket, 'status' | 'assigneeId' | 'categ
 export interface TicketRepository {
   create(data: { title: string; description: string; customerId: string }): Promise<Ticket>
   findById(id: string): Promise<Ticket | null>
-  findByIdWithDetails(id: string): Promise<any | null>
+  findByIdWithDetails(id: string): Promise<TicketDetails | null>
   list(filter: TicketFilter, page: number, pageSize: number): Promise<{ items: Ticket[]; total: number }>
   update(id: string, data: TicketUpdate): Promise<Ticket>
 }
 
-export class PrismaTicketRepository implements TicketRepository {
+type CountField = 'status' | 'category' | 'priority'
+
+export interface TicketStatsRepository {
+  countBy(field: CountField): Promise<{ key: string | null; count: number }[]>
+}
+
+export interface TriageRepository {
+  findPendingTriage(limit: number): Promise<Ticket[]>
+  update(id: string, data: TicketUpdate): Promise<Ticket>
+}
+
+class PrismaTicketRepository implements TicketRepository, TicketStatsRepository, TriageRepository {
   create(data: { title: string; description: string; customerId: string }) {
     return prisma.ticket.create({ data })
   }
@@ -39,7 +51,7 @@ export class PrismaTicketRepository implements TicketRepository {
   }
 
   async list(filter: TicketFilter, page: number, pageSize: number) {
-    const where: any = {}
+    const where: Prisma.TicketWhereInput = {}
     if (filter.customerId) where.customerId = filter.customerId
     if (filter.status) where.status = filter.status
     const [items, total] = await Promise.all([
@@ -56,6 +68,27 @@ export class PrismaTicketRepository implements TicketRepository {
 
   update(id: string, data: TicketUpdate) {
     return prisma.ticket.update({ where: { id }, data })
+  }
+
+  async countBy(field: CountField) {
+    if (field === 'status') {
+      const rows = await prisma.ticket.groupBy({ by: ['status'], _count: { _all: true } })
+      return rows.map((row) => ({ key: row.status, count: row._count._all }))
+    }
+    if (field === 'category') {
+      const rows = await prisma.ticket.groupBy({ by: ['category'], _count: { _all: true } })
+      return rows.map((row) => ({ key: row.category, count: row._count._all }))
+    }
+    const rows = await prisma.ticket.groupBy({ by: ['priority'], _count: { _all: true } })
+    return rows.map((row) => ({ key: row.priority, count: row._count._all }))
+  }
+
+  findPendingTriage(limit: number) {
+    return prisma.ticket.findMany({
+      where: { triageStatus: 'pending' },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+    })
   }
 }
 

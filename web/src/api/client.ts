@@ -1,6 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+import { API_URL } from '../config/env'
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(
     public status: number,
     public code: string,
@@ -32,4 +32,8 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     throw new ApiError(res.status, data?.error || 'error', data?.message || 'Erro inesperado')
   }
   return data as T
+}
+
+export function errorMessage(err: unknown) {
+  return err instanceof Error ? err.message : String(err)
 }

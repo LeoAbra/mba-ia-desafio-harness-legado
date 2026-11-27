@@ -1,37 +1,15 @@
-import { PrismaClient } from '@prisma/client'
+// Entrada do worker de triagem (processo separado da API). Composition root do worker.
+import { env } from '../config/env'
+import { ticketRepository } from '../repositories/ticket-repository'
 import { classifyTicket } from '../integrations/ai-client'
+import { TriageService } from '../services/triage-service'
 
-const prisma = new PrismaClient({
-  datasources: { db: { url: process.env.DATABASE_URL } },
-})
-
-const interval = Number(process.env.TRIAGE_INTERVAL_MS || 2000)
-
-async function runOnce() {
-  const tickets = await prisma.ticket.findMany({
-    where: { triageStatus: 'pending' },
-    orderBy: { createdAt: 'asc' },
-    take: 10,
-  })
-
-  for (const ticket of tickets) {
-    try {
-      const result = await classifyTicket(ticket)
-      await prisma.ticket.update({
-        where: { id: ticket.id },
-        data: { category: result.category, priority: result.priority, triageStatus: 'done' },
-      })
-      console.log(`chamado ${ticket.id} triado: ${result.category}/${result.priority}`)
-    } catch (err: any) {
-      console.log(`falha na triagem do chamado ${ticket.id}: ${err.message}`)
-      await prisma.ticket.update({ where: { id: ticket.id }, data: { triageStatus: 'failed' } })
-    }
-  }
-}
+const triage = new TriageService(ticketRepository, classifyTicket)
+const interval = env.TRIAGE_INTERVAL_MS
 
 async function loop() {
   try {
-    await runOnce()
+    await triage.runOnce()
   } catch (err) {
     console.log('erro no worker', err)
   }

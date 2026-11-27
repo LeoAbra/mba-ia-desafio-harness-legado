@@ -16,7 +16,9 @@ export const loginSchema = z.object({
   password: z.string(),
 })
 
-export function serializeUser(user: any) {
+type PublicUserFields = { id: string; name: string; email: string; role: string }
+
+function serializeUser(user: PublicUserFields) {
   return { id: user.id, name: user.name, email: user.email, role: user.role }
 }
 
@@ -37,5 +39,11 @@ export class AuthService {
     const ok = await bcrypt.compare(input.password, user.passwordHash)
     if (!ok) throw new InvalidCredentialsError('E-mail ou senha inválidos')
     return serializeUser(user)
+  }
+
+  // Dados públicos do usuário logado, ou null se ele não existe mais.
+  async me(userId: string) {
+    const user = await this.users.findById(userId)
+    return user ? serializeUser(user) : null
   }
 }
